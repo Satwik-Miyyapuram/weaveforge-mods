@@ -1,0 +1,13 @@
+{
+  "name": "weaveforge-mods",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Community mod registry, automated safety checker, and static site for mods.weaveforge.org",
+  "scripts": {
+    "check": "node scripts/check-mods.mjs",
+    "sync:obsidian": "node scripts/sync-obsidian-plugins.mjs",
+    "build": "node scripts/build-site.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

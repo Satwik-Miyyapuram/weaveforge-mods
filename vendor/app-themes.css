@@ -1,0 +1,978 @@
+/* Synced 1-to-1 from repo/apps/web/src/app/themes/* + pitch/looks.css */
+/* --- themes/common.css --- */
+/*
+ * Common theme layer — everything that is not one theme's palette.
+ *
+ * Two layers make the theming work:
+ *
+ *  1. RAW design tokens (--bg, --surface, --surface2, --elev, --border,
+ *     --border-strong, --text, --muted, --faint, --accent, --accent-fg,
+ *     --accent-soft, and the semantic status ramp --s-*), defined once per
+ *     theme in its own file beside this one.
+ *  2. ALIASES (below) mapping the app's historical variable names onto those
+ *     raw tokens. Custom properties resolve at use time, so the aliases pick
+ *     up whichever theme is active — a new theme only redefines raw tokens,
+ *     and must never redefine an alias.
+ *
+ * The active theme is the `data-theme` attribute on <html> (no-flash script +
+ * ThemeToggle); no attribute means the default light theme, Paper. Each theme
+ * lives in ./<name>.css and is pulled in by ./index.css, which is the file
+ * globals.css imports.
+ */
+:root {
+  --ink: var(--text);
+  --line: var(--border);
+  /* Raised surfaces (banners, tips). Was used in three places but never
+   * defined, so `background: var(--panel)` silently resolved to nothing and
+   * those elements rendered transparent. */
+  --panel: var(--elev);
+  /* Recessed surfaces (rows, code blocks). Same story as --panel: referenced in
+   * four places, defined in none. An undefined custom property is not an error —
+   * the declaration is just dropped — so these went unnoticed. */
+  --surface-alt: var(--surface2);
+  /* Width the desktop sidebar steals from the left. Zero until the sidebar
+   * exists; overlays centre over the content column by offsetting half of it,
+   * otherwise viewport-centring leaves them visibly left of the content. */
+  --nav-inset: 0px;
+  --input-bg: var(--elev);
+  --pill: var(--surface2);
+  --chip: var(--surface2);
+  --neutral: var(--surface2);
+  --status-neutral: var(--surface2);
+  --hover: var(--accent-soft);
+  --active-bg: var(--accent-soft);
+  --active-fg: var(--accent);
+  --accent-ink: var(--accent);
+  /* Every link reads this; themes tune --accent-ink, not links one by one. */
+  --link: var(--accent-ink);
+  --clay: var(--s-warn);
+  --danger: var(--s-danger);
+  --info: var(--s-info);
+  --success: var(--s-good);
+  /* Plain white and black, for marks drawn over images and fixed-paper surfaces. */
+  --white: #fff;
+  --black: #000;
+  /* A PDF page's own palette, the same in every theme: print ink on white, the find mark. */
+  --page-ink: #111;
+  --page-find: #f5c400;
+  /* Ink on the bright step-progress marks, dark in every theme. */
+  --poster-ink: #12110f;
+  --nav-bg: var(--surface);
+  /* Touch press tint. Replaces the UA tap highlight, which ignores
+   * border-radius; as a background on the element it follows the radius. */
+  --press: color-mix(in srgb, var(--ink) 9%, transparent);
+
+  /* Hover for a surface filled with `--accent` — `.btn-primary`, and anything
+   * else that needs the accent one step darker without leaving the palette.
+   *
+   * A derived alias rather than a 15th raw token, and that is a deliberate
+   * departure from the audit's R2: this file's whole contract is that a new
+   * theme redefines raw tokens and inherits the aliases, so deriving here is
+   * what keeps fourteen palettes from each needing a nineteenth value kept in
+   * step by hand. It replaces `filter: brightness(0.94)`, which dimmed the
+   * button's *text* and its rim highlight along with its background, and mixed
+   * toward black regardless of the palette — `color-mix` against `--ink` is
+   * near-black in every theme and costs no composite pass either. */
+  --accent-hover: color-mix(in srgb, var(--accent) 92%, var(--ink));
+
+  /* Scrollbars — thumb/track follow active theme. */
+  --scrollbar-thumb: color-mix(in srgb, var(--muted) 42%, var(--border-strong));
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--muted) 72%, var(--border-strong));
+  --scrollbar-track: color-mix(in srgb, var(--surface2) 55%, transparent);
+
+  /* Status pill families → semantic ramp */
+  --st-neutral-bg: var(--s-neutral-bg);   --st-neutral-fg: var(--s-neutral);
+  --st-positive-bg: var(--s-good-bg);     --st-positive-fg: var(--s-good);
+  --st-info-bg: var(--s-info-bg);         --st-info-fg: var(--s-info);
+  --st-warn-bg: var(--s-warn-bg);         --st-warn-fg: var(--s-warn);
+  --st-danger-bg: var(--s-danger-bg);     --st-danger-fg: var(--s-danger);
+  --st-mute-bg: var(--s-mute-bg);         --st-mute-fg: var(--s-mute);
+
+  /* Graph node fills (by paper status) */
+  --node-default: var(--s-neutral);
+  --node-reading: var(--s-info);
+  --node-read: var(--s-good);
+  --node-skimmed: var(--s-warn);
+
+  /* Light-mode elevation + selection ring (dark themes override below). */
+  --sel-ring: rgba(20, 20, 30, 0.10);
+  --shadow:
+    0 2px 8px rgba(30, 30, 40, 0.06),
+    0 16px 32px rgba(30, 30, 40, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  /* ---- Elevation scale (L0–L4) ----------------------------------------
+   * One token per layer, each stacking a sharp *contact* shadow over a soft
+   * *ambient* one — that pairing is what reads as physical depth; a single
+   * big blur reads as a smudge. Shadows replace hairline borders on
+   * surfaces, so levels must stay visibly distinct from each other.
+   *   --e0  canvas / recessed  (no lift, optional inset hairline)
+   *   --e1  resting cards, panels, text areas
+   *   --e2  hovered / pressed-out interactive surfaces
+   *   --e3  sticky & floating chrome (pairs with --rim)
+   *   --e4  modals, sheets — wide diffused ambient
+   * --rim is the top highlight that keeps a shadowed surface from looking
+   * like a hole; it is what carries the edge once the border is gone.
+   * Dark themes override the whole block below. */
+  --e0: none;
+  --e1:
+    0 1px 2px rgba(30, 30, 40, 0.05),
+    0 4px 12px rgba(30, 30, 40, 0.04);
+  --e2:
+    0 2px 4px rgba(30, 30, 40, 0.07),
+    0 10px 24px rgba(30, 30, 40, 0.07);
+  --e3:
+    0 1px 2px rgba(30, 30, 40, 0.06),
+    0 14px 32px rgba(30, 30, 40, 0.10);
+  --e4:
+    0 4px 10px rgba(30, 30, 40, 0.10),
+    0 30px 64px rgba(30, 30, 40, 0.18);
+  --rim: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --rim-strong: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  /* Subtle, sharpened diagonal claymorphism for borderless soft-theme cards. */
+  --card-clay:
+    4px 6px 14px rgba(28, 25, 18, 0.10),
+    inset -2.5px -3px 5.5px rgba(28, 25, 18, 0.08),
+    inset 2.5px 3px 5px rgba(255, 255, 255, 0.34);
+  --card-clay-hover:
+    6px 9px 20px rgba(28, 25, 18, 0.135),
+    inset -2.5px -3px 5.5px rgba(28, 25, 18, 0.085),
+    inset 2.5px 3px 5px rgba(255, 255, 255, 0.42);
+  --card-clay-press:
+    inset 3.5px 4.5px 8px rgba(28, 25, 18, 0.16),
+    inset -2.5px -3px 6px rgba(255, 255, 255, 0.36);
+  --well-clay:
+    inset 2px 3px 5px rgba(28, 25, 18, 0.11),
+    inset -1.5px -1.5px 4px rgba(255, 255, 255, 0.20);
+  --chip-well:
+    inset 1px 1.5px 2.5px rgba(28, 25, 18, 0.11),
+    inset -1px -1px 2px rgba(255, 255, 255, 0.16);
+  --nav-clay:
+    4px 0 20px rgba(28, 25, 18, 0.08),
+    inset -2px 0 4px rgba(28, 25, 18, 0.045);
+  /* Recessed wells (inputs, code blocks) — depth *into* the page. */
+  --e-inset: inset 0 1px 2px rgba(30, 30, 40, 0.06);
+}
+
+/* Shared dark-mode elevation + selection ring. */
+[data-theme="dark"],
+[data-theme="mocha"],
+[data-theme="dracula"],
+[data-theme="amoled"],
+[data-theme="contrast"],
+[data-theme="vivid-dark"] {
+  /* pastel-dark omitted here — its full block below sets its own sel-ring/shadow. */
+  --sel-ring: rgba(255, 255, 255, 0.14);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+/* Dark elevation scale. Shadow alone barely separates two dark surfaces, so
+ * dark themes lean on the rim highlight (a light top edge) to define the
+ * boundary and use the shadow for the drop underneath. pastel-dark is
+ * included here even though it sets its own --shadow/--sel-ring. */
+[data-theme="dark"],
+[data-theme="mocha"],
+[data-theme="dracula"],
+[data-theme="amoled"],
+[data-theme="contrast"],
+[data-theme="vivid-dark"],
+[data-theme="pastel-dark"],
+[data-theme="confetti-dark"] {
+  --e1:
+    0 1px 2px rgba(0, 0, 0, 0.34),
+    0 4px 12px rgba(0, 0, 0, 0.28);
+  --e2:
+    0 2px 4px rgba(0, 0, 0, 0.42),
+    0 10px 24px rgba(0, 0, 0, 0.38);
+  --e3:
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 14px 32px rgba(0, 0, 0, 0.46);
+  --e4:
+    0 4px 10px rgba(0, 0, 0, 0.46),
+    0 30px 64px rgba(0, 0, 0, 0.6);
+  --rim: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --rim-strong: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --card-clay:
+    4px 6px 15px rgba(0, 0, 0, 0.42),
+    inset -2.5px -3px 5.5px rgba(0, 0, 0, 0.42),
+    inset 2.5px 3px 5px rgba(255, 255, 255, 0.055);
+  --card-clay-hover:
+    6px 9px 22px rgba(0, 0, 0, 0.52),
+    inset -2.5px -3px 5.5px rgba(0, 0, 0, 0.46),
+    inset 2.5px 3px 5px rgba(255, 255, 255, 0.08);
+  --card-clay-press:
+    inset 3.5px 4.5px 8px rgba(0, 0, 0, 0.66),
+    inset -2.5px -3px 6px rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+  --well-clay:
+    inset 2px 3px 6px rgba(0, 0, 0, 0.48),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.09);
+  --chip-well:
+    inset 1px 1.5px 3px rgba(0, 0, 0, 0.34),
+    inset -0.5px -1px 2px rgba(255, 255, 255, 0.05);
+  --nav-clay:
+    4px 0 22px rgba(0, 0, 0, 0.36),
+    inset -2px 0 4px rgba(0, 0, 0, 0.28);
+  /* The sidebar's shadow is lost on a dark page; a hairline keeps the divider. */
+  --nav-line: inset -1px 0 0 var(--border);
+  --e-inset: inset 0 1px 2px rgba(0, 0, 0, 0.34);
+}
+
+
+/* --- themes/light.css --- */
+/* Paper — default light.
+   `[data-theme="light"]` is an alias, not a copy: applyTheme removes the
+   attribute for Paper, so the document never carries it, but naming it here
+   lets any subtree be painted in Paper the way every other theme already can
+   be — which is what a swatch previewing a palette needs. Not on body:
+   Overleaf's IDE sets `body[data-theme="light"]` for its own styles. */
+:root,
+[data-theme="light"]:not(body) {
+  --bg: #f4f1ea;
+  --surface: #fbfaf6;
+  --surface2: #efece3;
+  --elev: #fdfcf9;
+  --border: #e4dfd2;
+  --border-strong: #d3ccb9;
+  --text: #2b2924;
+  --muted: #6b6659;
+  --faint: #7a7363;
+  --accent: #3b5b8c;
+  --accent-fg: #ffffff;
+  --accent-soft: #e7edf5;
+  --s-neutral: #6b6659;  --s-neutral-bg: #eceae2;
+  --s-info: #2f6f8f;     --s-info-bg: #e2eef2;
+  --s-good: #3d7650;     --s-good-bg: #e4efe6;
+  --s-warn: #8d6224;     --s-warn-bg: #f3ebdc;
+  --s-danger: #a4443a;   --s-danger-bg: #f3e2df;
+  --s-mute: #6e6a60;     --s-mute-bg: #ecebe4;
+}
+
+
+/* --- themes/latte.css --- */
+/* Latte */
+[data-theme="latte"] {
+  --bg: #eff1f5;
+  --surface: #ffffff;
+  --surface2: #e6e9ef;
+  --elev: #ffffff;
+  --border: #ccd0da;
+  --border-strong: #bcc0cc;
+  --text: #4c4f69;
+  --muted: #64677c;
+  --faint: #707388;
+  --accent: #1d63ee;
+  --accent-fg: #ffffff;
+  --accent-soft: #dce4fb;
+  /* Darker than --accent so the active nav item reads at 4.5:1. */
+  --active-fg: #1a56d0;
+  /* Same darker accent for link text, AA on every surface. */
+  --accent-ink: #1a56d0;
+  --s-neutral: #65687d;  --s-neutral-bg: #e6e9ef;
+  --s-info: #19738d;     --s-info-bg: #d9eef2;
+  --s-good: #317921;     --s-good-bg: #e0f0dc;
+  --s-warn: #945f13;     --s-warn-bg: #f6ead0;
+  --s-danger: #c80e36;   --s-danger-bg: #f6dbe1;
+  --s-mute: #65687c;     --s-mute-bg: #e6e9ef;
+}
+
+
+/* --- themes/honey.css --- */
+/* Honey — warm cream & amber */
+[data-theme="honey"] {
+  --bg: #faf4eb;
+  --surface: #fffdfa;
+  --surface2: #f5ebe0;
+  --elev: #fffdf9;
+  --border: #e8d9c8;
+  --border-strong: #d4c0a8;
+  --text: #2c2318;
+  --muted: #756556;
+  --faint: #84705c;
+  --accent: #b45309;
+  --accent-fg: #fffdfa;
+  --accent-soft: #fde8d0;
+  /* Darker than --accent so the active nav item reads at 4.5:1. */
+  --active-fg: #9a4507;
+  /* Same darker accent for link text, AA on every surface. */
+  --accent-ink: #9a4507;
+  --s-neutral: #746456;  --s-neutral-bg: #eee4d8;
+  --s-info: #0d6e82;     --s-info-bg: #dceef2;
+  --s-good: #3a7444;     --s-good-bg: #dcebe0;
+  --s-warn: #ae5009;     --s-warn-bg: #faebd0;
+  --s-danger: #b33b31;   --s-danger-bg: #f5ddd9;
+  --s-mute: #746455;     --s-mute-bg: #ebe4da;
+}
+
+
+/* --- themes/vivid-light.css --- */
+/* Vivid Light — saturated tints, electric accents */
+[data-theme="vivid-light"] {
+  --bg: #eef2ff;
+  --surface: #ffffff;
+  --surface2: #e0e7ff;
+  --elev: #f5f3ff;
+  --border: #a5b4fc;
+  --border-strong: #818cf8;
+  --text: #1e1b4b;
+  --muted: #4338ca;
+  --faint: #6366f1;
+  --accent: #7c3aed;
+  --accent-fg: #ffffff;
+  --accent-soft: #ede9fe;
+  --s-neutral: #5b697e;  --s-neutral-bg: #e2e8f0;
+  --s-info: #02689e;     --s-info-bg: #bae6fd;
+  --s-good: #047452;     --s-good-bg: #a7f3d0;
+  --s-warn: #9c5604;     --s-warn-bg: #fde68a;
+  --s-danger: #b71e1e;   --s-danger-bg: #fecaca;
+  --s-mute: #7c3aed;     --s-mute-bg: #ede9fe;
+  --sel-ring: rgba(124, 58, 237, 0.22);
+  --shadow:
+    0 2px 10px rgba(99, 102, 241, 0.12),
+    0 16px 36px rgba(124, 58, 237, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+
+/* --- themes/pastel-light.css --- */
+/* Pastel Light — soft candy-shop washes */
+[data-theme="pastel-light"] {
+  --bg: #fdf2f8;
+  --surface: #fffbfe;
+  --surface2: #fce7f3;
+  --elev: #fff7fb;
+  --border: #f9a8d4;
+  --border-strong: #f472b6;
+  --text: #4a044e;
+  --muted: #9d174d;
+  --faint: #be185d;
+  --accent: #c23b7d;
+  --accent-fg: #ffffff;
+  --accent-soft: #fbcfe8;
+  /* Darker than --accent so the active nav item reads at 4.5:1. */
+  --active-fg: #a3245f;
+  /* Same darker accent for link text, AA on every surface. */
+  --accent-ink: #a3245f;
+  --s-neutral: #7245f7;  --s-neutral-bg: #ede9fe;
+  --s-info: #0674a5;     --s-info-bg: #e0f2fe;
+  --s-good: #18813e;     --s-good-bg: #dcfce7;
+  --s-warn: #906803;     --s-warn-bg: #fef3c7;
+  --s-danger: #d50624;   --s-danger-bg: #ffe4e6;
+  --s-mute: #6d47fa;     --s-mute-bg: #f3e8ff;
+  --sel-ring: rgba(236, 72, 153, 0.18);
+  --shadow:
+    0 2px 10px rgba(244, 114, 182, 0.10),
+    0 16px 32px rgba(167, 139, 250, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+
+/* --- themes/confetti-light.css --- */
+/* Confetti — a pastel base whose cards each take a different hue from the
+ * six-colour rotation in styles/cards.css. The base itself stays quiet on purpose:
+ * the cards are doing the talking, and a loud page behind them turns cheerful
+ * into noisy. */
+[data-theme="confetti-light"] {
+  --bg: #fbf9ff;
+  --surface: #ffffff;
+  --surface2: #f4f0fe;
+  --elev: #fffdff;
+  --border: #e6dcfa;
+  --border-strong: #c9b6f0;
+  --text: #2f2545;
+  --muted: #6b5f8c;
+  --faint: #8d80ad;
+  --accent: #7c5cd6;
+  --accent-fg: #ffffff;
+  --accent-soft: #ece4fd;
+  /* Darker than --accent so the active nav item reads at 4.5:1. */
+  --active-fg: #6a48c4;
+  /* Same darker accent for link text, AA on every surface. */
+  --accent-ink: #6a48c4;
+  --s-neutral: #6b5bc8;  --s-neutral-bg: #eeebfd;
+  --s-info: #1d73a7;     --s-info-bg: #e2f2fc;
+  --s-good: #2d7b5c;     --s-good-bg: #ddf6ec;
+  --s-warn: #926617;     --s-warn-bg: #fdf0d8;
+  --s-danger: #c7294d;   --s-danger-bg: #fce4ea;
+  --s-mute: #7562a8;     --s-mute-bg: #f1eefa;
+  --sel-ring: rgba(124, 92, 214, 0.18);
+  --shadow:
+    0 2px 10px rgba(124, 92, 214, 0.08),
+    0 16px 32px rgba(124, 92, 214, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  /* The rotation: each card takes one pair, a tint for the fill and a stronger
+     edge of the same hue, so the border reads as part of the colour rather
+     than a grey line drawn over it.
+
+     Even hue spacing at one fixed lightness and one fixed chroma is the
+     whole trick: perceived contrast against the
+     surface is a function of lightness, so holding it equal makes six colours
+     that read as one set rather than six cards competing for attention. The
+     first pass picked each colour by eye, and the yellows and pinks came out
+     shouting over the blues. Chroma stays low for the same reason — these are
+     a tint on a surface, not a fill. oklch, because equal numbers only mean
+     equal appearance in a perceptual space; the same job in hex is guesswork.
+     Light: a hair off white, with an edge dark enough to draw the card. */
+  --confetti-1-bg: oklch(0.966 0.030 350);
+  --confetti-1-edge: oklch(0.882 0.055 350);
+  --confetti-2-bg: oklch(0.966 0.030 45);
+  --confetti-2-edge: oklch(0.882 0.055 45);
+  --confetti-3-bg: oklch(0.966 0.030 120);
+  --confetti-3-edge: oklch(0.882 0.055 120);
+  --confetti-4-bg: oklch(0.966 0.030 190);
+  --confetti-4-edge: oklch(0.882 0.055 190);
+  --confetti-5-bg: oklch(0.966 0.030 255);
+  --confetti-5-edge: oklch(0.882 0.055 255);
+  --confetti-6-bg: oklch(0.966 0.030 305);
+  --confetti-6-edge: oklch(0.882 0.055 305);
+}
+
+
+/* --- themes/brutal.css --- */
+/* Brutal — the neo-brutalist light theme, and the default light palette.
+ * Warm paper ground, ink borders and hard offset shadows; the look itself
+ * (borders, shadows, radii, type) lives in styles/brutal.css, which keys off
+ * the same attribute. Status colours are the mock's chip fills: to read is
+ * yellow, reading is blue, read is green. */
+[data-theme="brutal"] {
+  --bg: #f2e1c4;
+  --surface: #fff0d9;
+  --surface2: #e8d5b5;
+  --elev: #fff0d9;
+  --border: #12110f;
+  --border-strong: #12110f;
+  --text: #12110f;
+  --muted: #574e3f;
+  --faint: #7a6f5c;
+  --accent: #ffc536;
+  --accent-fg: #12110f;
+  --accent-soft: #ffe5a9;
+  --accent-ink: #12110f;
+  --s-neutral: #12110f;  --s-neutral-bg: #e8d5b5;
+  --s-info: #12110f;     --s-info-bg: #8dadd9;
+  --s-good: #12110f;     --s-good-bg: #86d08f;
+  --s-warn: #12110f;     --s-warn-bg: #ffc536;
+  --s-danger: #12110f;   --s-danger-bg: #ff654d;
+  --s-mute: #574e3f;     --s-mute-bg: #e3d1b1;
+
+  --bw: 2px;
+  --bw-line: #12110f;
+  --hair: rgba(18, 17, 15, 0.18);
+  --well: #e3d1b1;
+  --danger-text: #c62c1a;
+  --danger-soft: #ffd4bb;
+  --danger-fill: #ff654d;
+  --danger-fg: #12110f;
+  --sh-card: 5px 5px 0 #12110f;
+  --sh-card-up: 6px 6px 0 #12110f;
+  --sh-sm: 3px 3px 0 #12110f;
+  --sh-btn: 4px 4px 0 #12110f;
+  --sh-press: 0 0 0 #12110f;
+  --press-t: translate(4px, 4px);
+  --type-bg: #ffe9ba;
+  --type-line: #12110f;
+  --type-sh: 4px 4px 0 #12110f;
+  --type-t: translate(-2px, -2px);
+  --nav-on-bg: #12110f;
+  --nav-on-fg: #f2e1c4;
+  --tint-to-read: #ffe39c;
+  --tint-reading: #d9e4f4;
+  --tint-read: #d6e4bf;
+  --tint-skimmed: #fbd9df;
+  --chip-to-read: #ffc536;
+  --chip-reading: #8dadd9;
+  --chip-read: #86d08f;
+  --chip-danger: #ff7a5c;
+  --chip-skimmed: #ff95a9;
+  --tag-1-chip: #5cc0ae;
+  --tag-1-tint: #cdebe3;
+  --tag-2-chip: #a98be6;
+  --tag-2-tint: #e3d8f6;
+  --tag-3-chip: #d98ad0;
+  --tag-3-tint: #f3d6ee;
+  --tag-4-chip: #b6cf4f;
+  --tag-4-tint: #e6eec3;
+  --tag-5-chip: #c9a27a;
+  --tag-5-tint: #ecdcc8;
+  --tag-6-chip: #8a93e0;
+  --tag-6-tint: #d9dcf5;
+  --toast-bg: #12110f;
+  --toast-fg: #f2e1c4;
+  --sel-ring: rgba(18, 17, 15, 0.2);
+}
+
+
+/* --- themes/crt.css --- */
+/* CRT — a card table under a CRT in a lit room: cream felt, Jersey 10 pixel
+ * type for titles and buttons only, Rubik for reading, buttons that sit on a
+ * solid shadow and drop into it, scanlines over everything. Light only. */
+[data-theme="crt"] {
+  --bg: #e7cfa6;
+  --surface: #ffe7c1;
+  --surface2: #f1d5a7;
+  --elev: #ffe7c1;
+  --border: #2b222b;
+  --border-strong: #2b222b;
+  --text: #2b222b;
+  --muted: #5c4b51;
+  --faint: #7d696c;
+  --accent: #1f6dab;
+  --accent-fg: #ffe7c1;
+  --accent-soft: #fbd59c;
+  --accent-ink: #2b222b;
+  --s-neutral: #2b222b;  --s-neutral-bg: #f1d5a7;
+  --s-info: #2b222b;     --s-info-bg: #8db7d0;
+  --s-good: #2b222b;     --s-good-bg: #6cbf81;
+  --s-warn: #2b222b;     --s-warn-bg: #f29731;
+  --s-danger: #8f1f14;   --s-danger-bg: #f1c2a8;
+  --s-mute: #54444a;     --s-mute-bg: #ddc69e;
+
+  --bw: 3px;
+  --bw-line: #2b222b;
+  --hair: rgba(43, 34, 43, 0.25);
+  --well: #d9c095;
+  --danger-text: #b3241a;
+  --danger-soft: #f7c5ab;
+  --danger-fill: #c73729;
+  --danger-fg: #fff8ee;
+  --sh-card: 6px 6px 0 #2b222b;
+  --sh-card-up: 8px 8px 0 #2b222b;
+  --sh-sm: 3px 3px 0 #2b222b;
+  --sh-btn: 5px 5px 0 #12466e;
+  --sh-press: 0 0 0 #12466e;
+  --press-t: translate(5px, 5px);
+  --type-bg: #ffeecf;
+  --type-line: #1f6dab;
+  --type-sh: 4px 4px 0 #12466e;
+  --type-t: translateY(-2px);
+  --nav-on-bg: #c73729;
+  --nav-on-fg: #ffe7c1;
+  --tint-to-read: #fbd59c;
+  --tint-reading: #d5e3ec;
+  --tint-read: #d3e2be;
+  --tint-skimmed: #f5c9c4;
+  --chip-to-read: #f29731;
+  --chip-reading: #8db7d0;
+  --chip-read: #6cbf81;
+  --chip-danger: #e5735a;
+  --chip-skimmed: #f2929c;
+  --tag-1-chip: #5cc0ae;
+  --tag-1-tint: #cdebe3;
+  --tag-2-chip: #a98be6;
+  --tag-2-tint: #e3d8f6;
+  --tag-3-chip: #d98ad0;
+  --tag-3-tint: #f3d6ee;
+  --tag-4-chip: #b6cf4f;
+  --tag-4-tint: #e6eec3;
+  --tag-5-chip: #c9a27a;
+  --tag-5-tint: #ecdcc8;
+  --tag-6-chip: #8a93e0;
+  --tag-6-tint: #d9dcf5;
+  --toast-bg: #2b222b;
+  --toast-fg: #ffe7c1;
+  --sel-ring: rgba(43, 34, 43, 0.22);
+}
+
+
+/* --- themes/brutal-dark.css --- */
+/* Brutal dark — the same bones on a near-black ground: cream borders, cream
+ * offset shadows on what you press, a quieter shadow under cards, yellow kept
+ * for the one action that matters. The default dark palette. */
+[data-theme="brutal-dark"] {
+  --bg: #131210;
+  --surface: #1d1b18;
+  --surface2: #2a2721;
+  --elev: #1d1b18;
+  --border: #f2e1c4;
+  --border-strong: #f2e1c4;
+  --text: #f2e1c4;
+  --muted: #ab9c81;
+  --faint: #857862;
+  --accent: #ffc536;
+  --accent-fg: #12110f;
+  --accent-soft: #2b2413;
+  --accent-ink: #f2e1c4;
+  --s-neutral: #f2e1c4;  --s-neutral-bg: #2a2721;
+  --s-info: #8dadd9;     --s-info-bg: #1c2530;
+  --s-good: #86d08f;     --s-good-bg: #1a2b1d;
+  --s-warn: #ffc536;     --s-warn-bg: #2b2413;
+  --s-danger: #ff826a;   --s-danger-bg: #2e1612;
+  --s-mute: #ab9c81;     --s-mute-bg: #0c0b0a;
+
+  --bw: 2px;
+  --bw-line: #f2e1c4;
+  --hair: rgba(242, 225, 196, 0.18);
+  --well: #0c0b0a;
+  --danger-text: #ff826a;
+  --danger-soft: #3a1c17;
+  --danger-fill: #ff654d;
+  --danger-fg: #12110f;
+  --sh-card: 5px 5px 0 #4d4639;
+  --sh-card-up: 6px 6px 0 #4d4639;
+  --sh-sm: 3px 3px 0 #f2e1c4;
+  --sh-btn: 4px 4px 0 #f2e1c4;
+  --sh-press: 0 0 0 #f2e1c4;
+  --press-t: translate(4px, 4px);
+  --type-bg: #262218;
+  --type-line: #ffc536;
+  --type-sh: 4px 4px 0 #ffc536;
+  --type-t: translate(-2px, -2px);
+  --nav-on-bg: #ffc536;
+  --nav-on-fg: #12110f;
+  --tint-to-read: #3a3011;
+  --tint-reading: #1c2738;
+  --tint-read: #1b3220;
+  --tint-skimmed: #3a1f25;
+  --chip-to-read: #ffc536;
+  --chip-reading: #8dadd9;
+  --chip-read: #86d08f;
+  --chip-danger: #ff7a5c;
+  --chip-skimmed: #ff95a9;
+  --tag-1-chip: #5cc0ae;
+  --tag-1-tint: #16302b;
+  --tag-2-chip: #a98be6;
+  --tag-2-tint: #29213c;
+  --tag-3-chip: #d98ad0;
+  --tag-3-tint: #36203a;
+  --tag-4-chip: #b6cf4f;
+  --tag-4-tint: #2b3317;
+  --tag-5-chip: #c9a27a;
+  --tag-5-tint: #33291d;
+  --tag-6-chip: #8a93e0;
+  --tag-6-tint: #1f2340;
+  --toast-bg: #f2e1c4;
+  --toast-fg: #12110f;
+  --sel-ring: rgba(242, 225, 196, 0.2);
+}
+
+
+/* --- themes/confetti-dark.css --- */
+/* Confetti Dark — the same six hues pulled down to card-weight surfaces. A
+ * pastel at full lightness on a dark page glares, so each fill is the hue at
+ * low lightness and the edge carries the recognisable colour. */
+[data-theme="confetti-dark"] {
+  --bg: #14111c;
+  --surface: #1d1929;
+  --surface2: #251f34;
+  --elev: #221d30;
+  --border: #362e4a;
+  --border-strong: #4b3f66;
+  --text: #ece7f7;
+  --muted: #b3a8cc;
+  --faint: #8a7fa6;
+  --accent: #b79bf5;
+  --accent-fg: #1a1526;
+  --accent-soft: #2e2742;
+  --s-neutral: #a596e0;  --s-neutral-bg: #2a2440;
+  --s-info: #6fbdec;     --s-info-bg: #1d2b3a;
+  --s-good: #63cfa2;     --s-good-bg: #172f28;
+  --s-warn: #edbc63;     --s-warn-bg: #33291a;
+  --s-danger: #ef8ba3;   --s-danger-bg: #351f28;
+  --s-mute: #8f84ad;     --s-mute-bg: #262133;
+  --sel-ring: rgba(183, 155, 245, 0.22);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 30px rgba(0, 0, 0, 0.55);
+
+  /* The same six hues and the same fixed lightness/chroma reasoning as the
+     light palette above, moved to a hair above the dark surface, with the edge
+     carrying most of the colour. */
+  --confetti-1-bg: oklch(0.288 0.028 350);
+  --confetti-1-edge: oklch(0.442 0.052 350);
+  --confetti-2-bg: oklch(0.288 0.028 45);
+  --confetti-2-edge: oklch(0.442 0.052 45);
+  --confetti-3-bg: oklch(0.288 0.028 120);
+  --confetti-3-edge: oklch(0.442 0.052 120);
+  --confetti-4-bg: oklch(0.288 0.028 190);
+  --confetti-4-edge: oklch(0.442 0.052 190);
+  --confetti-5-bg: oklch(0.288 0.028 255);
+  --confetti-5-edge: oklch(0.442 0.052 255);
+  --confetti-6-bg: oklch(0.288 0.028 305);
+  --confetti-6-edge: oklch(0.442 0.052 305);
+}
+
+
+/* --- themes/dark.css --- */
+/* Slate */
+[data-theme="dark"] {
+  --bg: #14171c;
+  --surface: #1b1f26;
+  --surface2: #232833;
+  --elev: #232833;
+  --border: #2c333f;
+  --border-strong: #3a424f;
+  --text: #e7ebf1;
+  --muted: #98a1b0;
+  --faint: #6b7382;
+  --accent: #7aa2e3;
+  --accent-fg: #0e1116;
+  --accent-soft: #24303f;
+  --s-neutral: #a4adba;  --s-neutral-bg: #262b34;
+  --s-info: #7cc4de;     --s-info-bg: #1e2e37;
+  --s-good: #7fc79a;     --s-good-bg: #1c2a22;
+  --s-warn: #d6a860;     --s-warn-bg: #332a1c;
+  --s-danger: #e08a80;   --s-danger-bg: #331f1d;
+  --s-mute: #8a92a0;     --s-mute-bg: #242830;
+}
+
+
+/* --- themes/mocha.css --- */
+/* Mocha */
+[data-theme="mocha"] {
+  --bg: #1e1e2e;
+  --surface: #181825;
+  --surface2: #313244;
+  --elev: #252537;
+  --border: #313244;
+  --border-strong: #45475a;
+  --text: #cdd6f4;
+  --muted: #a6adc8;
+  --faint: #7f849c;
+  --accent: #89b4fa;
+  --accent-fg: #1e1e2e;
+  --accent-soft: #2a2b40;
+  --s-neutral: #a6adc8;  --s-neutral-bg: #292a3a;
+  --s-info: #89dceb;     --s-info-bg: #1f2c33;
+  --s-good: #a6e3a1;     --s-good-bg: #1f2b1e;
+  --s-warn: #f9e2af;     --s-warn-bg: #31301f;
+  --s-danger: #f38ba8;   --s-danger-bg: #33212a;
+  --s-mute: #898ea4;     --s-mute-bg: #26273a;
+}
+
+
+/* --- themes/dracula.css --- */
+/* Dracula */
+[data-theme="dracula"] {
+  --bg: #282a36;
+  --surface: #21222c;
+  --surface2: #343746;
+  --elev: #2b2d3a;
+  --border: #343746;
+  --border-strong: #44475a;
+  --text: #f8f8f2;
+  --muted: #bdc0d4;
+  --faint: #7f8dba;
+  --accent: #bd93f9;
+  --accent-fg: #21222c;
+  --accent-soft: #343153;
+  --s-neutral: #bdc0d4;  --s-neutral-bg: #2f313f;
+  --s-info: #8be9fd;     --s-info-bg: #1f333a;
+  --s-good: #50fa7b;     --s-good-bg: #1e3325;
+  --s-warn: #f1fa8c;     --s-warn-bg: #33341f;
+  --s-danger: #ff5555;   --s-danger-bg: #3a2226;
+  --s-mute: #8b96bb;     --s-mute-bg: #2c2f42;
+}
+
+
+/* --- themes/amoled.css --- */
+/* Amoled — pure #000000 OLED black with crisp hairline borders and high-contrast ink.
+   Status accents follow Radix Colors dark scales; surface tints stay ultra-deep so
+   cards stay OLED-dark while preserving semantic separation and >=4.5:1 contrast. */
+[data-theme="amoled"] {
+  --bg: #000000;
+  --nav-bg: #000000;
+  --surface: #000000;
+  --surface2: #0d0d0d;
+  --elev: #000000;
+  --border: #2c2c2c;
+  --border-strong: #4a4a4a;
+  --text: #f5f5f5;
+  --muted: #b8b8b8;
+  --faint: #848484;
+  --accent: #2870bd;
+  --accent-fg: #ffffff;
+  --accent-ink: #70b8ff;
+  --accent-soft: #0a1f38;
+  --active-fg: #70b8ff;
+  --s-neutral: #c0c0c0;  --s-neutral-bg: #141414;
+  --s-info: #4ccce6;     --s-info-bg: #041920;
+  --s-good: #3dd68c;     --s-good-bg: #081c13;
+  --s-warn: #ffca16;     --s-warn-bg: #1e1404;
+  --s-danger: #ff9592;   --s-danger-bg: #240a0e;
+  /* The danger fill is a light red, so a filled danger button takes black text. */
+  --danger-fg: #000000;
+  --s-mute: #d4d4d4;     --s-mute-bg: #262626;
+  --chip-to-read: #ffc53d;  --tint-to-read: #1a1103;
+  --chip-reading: #00a2c7;  --tint-reading: #04171d;
+  --chip-read: #30a46c;     --tint-read: #081811;
+  --chip-skimmed: #ff9592;  --tint-skimmed: #1f080c;
+  --chip-danger: #e5484d;   --tint-danger: #26070d;
+}
+
+
+/* --- themes/contrast.css --- */
+/* Contrast — high-contrast dark (accessibility) */
+[data-theme="contrast"] {
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface2: #141414;
+  --elev: #111111;
+  --border: #6b6b6b;
+  --border-strong: #ffffff;
+  --text: #ffffff;
+  --muted: #e8e8e8;
+  --faint: #c8c8c8;
+  --accent: #ffeb3b;
+  --accent-fg: #000000;
+  --accent-soft: #2a2600;
+  --s-neutral: #ffffff;  --s-neutral-bg: #1a1a1a;
+  --s-info: #4dd0ff;     --s-info-bg: #0a1f28;
+  --s-good: #69f0ae;     --s-good-bg: #0a2418;
+  --s-warn: #ffeb3b;     --s-warn-bg: #2a2400;
+  --s-danger: #ff6e6e;   --s-danger-bg: #2a1010;
+  --s-mute: #c8c8c8;     --s-mute-bg: #1a1a1a;
+}
+
+
+/* --- themes/vivid-dark.css --- */
+/* Vivid Dark — neon on deep indigo/violet */
+[data-theme="vivid-dark"] {
+  --bg: #0c0a1d;
+  --surface: #15122b;
+  --surface2: #1f1a3d;
+  --elev: #1a1635;
+  --border: #4c1d95;
+  --border-strong: #7c3aed;
+  --text: #f5f3ff;
+  --muted: #c4b5fd;
+  --faint: #8b5cf6;
+  --accent: #22d3ee;
+  --accent-fg: #0c0a1d;
+  --accent-soft: #1e293b;
+  --s-neutral: #94a3b8;  --s-neutral-bg: #1e293b;
+  --s-info: #3dbff8;     --s-info-bg: #0c4a6e;
+  --s-good: #34d399;     --s-good-bg: #064e3b;
+  --s-warn: #fbbf24;     --s-warn-bg: #78350f;
+  --s-danger: #fa9090;   --s-danger-bg: #7f1d1d;
+  --s-mute: #a78bfa;     --s-mute-bg: #2e1065;
+  --sel-ring: rgba(34, 211, 238, 0.28);
+  --shadow: 0 1px 3px rgba(124, 58, 237, 0.35), 0 12px 32px rgba(34, 211, 238, 0.12);
+}
+
+
+/* --- themes/pastel-dark.css --- */
+/* Pastel Dark — dusty lavender & blush on twilight */
+[data-theme="pastel-dark"] {
+  --bg: #1a1625;
+  --surface: #231f30;
+  --surface2: #2d2840;
+  --elev: #282338;
+  --border: #6b5b7a;
+  --border-strong: #9d8bb5;
+  --text: #f3e8ff;
+  --muted: #d8b4fe;
+  --faint: #a78bfa;
+  --accent: #f9a8d4;
+  --accent-fg: #1a1625;
+  --accent-soft: #3b2f4a;
+  --s-neutral: #c4b5fd;  --s-neutral-bg: #2e2640;
+  --s-info: #7dd3fc;     --s-info-bg: #1e3a4f;
+  --s-good: #86efac;     --s-good-bg: #1a3d2e;
+  --s-warn: #fcd34d;     --s-warn-bg: #3d3018;
+  --s-danger: #fda4af;   --s-danger-bg: #3d1f28;
+  --s-mute: #9d8bb5;     --s-mute-bg: #2a2438;
+  --sel-ring: rgba(249, 168, 212, 0.22);
+  --shadow: 0 1px 3px rgba(167, 139, 250, 0.25), 0 12px 28px rgba(249, 168, 212, 0.08);
+}
+
+
+/* --- pitch/looks.css --- */
+/* The pitch site's looks, shared by the pitch (scrolly.module.css) and the docs
+   (apps/pitch/app/docs): one set of tokens, so the two cannot drift apart.
+   Global rather than a module because the docs are a different tree and import
+   it too; the class is prefixed so nothing else on the site can match it. */
+/* Looks. With no choice made the page follows the system: Poster, or Poster
+   dark. `data-look` pins one of the page's own looks; `data-theme` borrows any
+   of the app's themes instead, mapped onto these tokens further down. */
+/* Fixed marks every look shares: the Auto swatch halves and the terminal dots. */
+.wf-looks {
+  --poster-bg: #F2E1C4; --poster-dark-bg: #131210; --term-dot: #4A4640;
+  --code-kw: #B0306A; --code-st: #2F7A45; --scanline: transparent;
+}
+.wf-looks:not([data-theme]) {
+  --bg: #F2E1C4; --surface: #FFF0D9; --surface2: #E8D5B5; --well: #E3D1B1;
+  --ink: #12110F; --muted: #574E3F; --line: #12110F; --hair: rgba(18,17,15,0.18);
+  --bw: 2px; --r: 6px; --rs: 4px;
+  --primary: #FFC536; --primary-ink: #12110F; --sh-primary: 4px 4px 0 #12110F;
+  --secondary: #FFF0D9; --secondary-ink: #12110F; --sh-secondary: 4px 4px 0 #12110F;
+  --sh-card: 5px 5px 0 #12110F; --sh-sm: 3px 3px 0 #12110F; --sh-lift: 8px 8px 0 #12110F;
+  --to-read: #FFC536; --reading: #8DADD9; --read: #86D08F; --chip-ink: #12110F;
+  --hl0: #FFC536; --hl1: #8DADD9; --hl2: #FF95A9; --hl3: #86D08F;
+  --danger: #FF654D; --danger-text: #C62C1A;
+  --nav-on: #12110F; --nav-on-ink: #F2E1C4;
+  --term: #1B1A17; --term-bar: #2A2824; --term-ink: #E9E4D8; --term-muted: #8E8A83; --term-accent: #F4C542;
+  --font: var(--font-face-sans), 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: var(--font-face-mono), 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --display: var(--font-face-sans), 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --disp-w: 900; --disp-track: -0.02em; --title-shadow: none;
+  --btn-font: var(--font-face-sans), 'Rubik', system-ui, sans-serif; --btn-w: 700; --btn-fs: 16px;
+  --tilt: 0deg; --press: translate(4px, 4px);
+  color-scheme: light;
+}
+.wf-looks[data-look="dark"] {
+  --bg: #131210; --surface: #1D1B18; --surface2: #2A2721; --well: #0C0B0A;
+  --ink: #F2E1C4; --muted: #AB9C81; --line: #F2E1C4; --hair: rgba(242,225,196,0.18);
+  --secondary: #1D1B18; --secondary-ink: #F2E1C4;
+  --sh-primary: 4px 4px 0 #F2E1C4; --sh-secondary: 4px 4px 0 #F2E1C4;
+  --sh-card: 5px 5px 0 #4D4639; --sh-sm: 3px 3px 0 #F2E1C4; --sh-lift: 8px 8px 0 #F2E1C4;
+  --danger-text: #FF826A; --nav-on: #FFC536; --nav-on-ink: #12110F;
+  --term: #0C0B0A; --term-bar: #1D1B18;
+  --code-kw: #FF95A9; --code-st: #86D08F;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  .wf-looks:not([data-look]):not([data-theme]) {
+    --bg: #131210; --surface: #1D1B18; --surface2: #2A2721; --well: #0C0B0A;
+    --ink: #F2E1C4; --muted: #AB9C81; --line: #F2E1C4; --hair: rgba(242,225,196,0.18);
+    --secondary: #1D1B18; --secondary-ink: #F2E1C4;
+    --sh-primary: 4px 4px 0 #F2E1C4; --sh-secondary: 4px 4px 0 #F2E1C4;
+    --sh-card: 5px 5px 0 #4D4639; --sh-sm: 3px 3px 0 #F2E1C4; --sh-lift: 8px 8px 0 #F2E1C4;
+    --danger-text: #FF826A; --nav-on: #FFC536; --nav-on-ink: #12110F;
+    --term: #0C0B0A; --term-bar: #1D1B18;
+    --code-kw: #FF95A9; --code-st: #86D08F;
+    color-scheme: dark;
+  }
+}
+/* Balatro CRT look: its own lit-room world, so it stays light whatever the host theme. */
+.wf-looks[data-look="crt"] {
+  --bg: #E7CFA6; --surface: #FFE7C1; --surface2: #F1D5A7; --well: #D9C095;
+  --ink: #2B222B; --muted: #6A585E; --line: #2B222B; --hair: rgba(43,34,43,0.25);
+  --bw: 3px; --r: 12px; --rs: 8px;
+  --primary: #1F6DAB; --primary-ink: #FFE7C1; --sh-primary: 5px 5px 0 #12466E;
+  --secondary: #F29731; --secondary-ink: #2B222B; --sh-secondary: 5px 5px 0 #A85F0F;
+  --sh-card: 6px 6px 0 #2B222B; --sh-sm: 3px 3px 0 #2B222B; --sh-lift: 8px 8px 0 #2B222B;
+  --to-read: #F29731; --reading: #8DB7D0; --read: #6CBF81; --chip-ink: #2B222B;
+  --hl0: #F29731; --hl1: #8DB7D0; --hl2: #F2929C; --hl3: #6CBF81;
+  --danger: #C73729; --danger-text: #B3241A;
+  --nav-on: #C73729; --nav-on-ink: #FFE7C1;
+  --term: #2B222B; --term-bar: #3A2E38; --term-ink: #FFE7C1; --term-muted: #B9A58F; --term-accent: #F29731;
+  --display: var(--font-face-pixel), 'Jersey 10', var(--font-face-sans), 'Rubik', system-ui, sans-serif; --disp-w: 400; --disp-track: 0;
+  --title-shadow: 1px 0 rgba(199,55,41,0.45), -1px 0 rgba(31,109,171,0.45), 0 3px 0 rgba(43,34,43,0.18);
+  --btn-font: var(--font-face-pixel), 'Jersey 10', var(--font-face-sans), 'Rubik', system-ui, sans-serif; --btn-w: 400; --btn-fs: 24px;
+  --tilt: 0deg; --press: translate(5px, 5px);
+  --code-kw: #1F6DAB; --scanline: rgba(43,34,43,0.06);
+  color-scheme: light;
+}
+
+/* Any other app theme. The theme file sets --bg, --surface, --surface2, --text,
+   --accent and the status colours on this element; this maps them onto the
+   page's own tokens. Those themes are flat, so borders go thin and the hard
+   offset shadows become soft ones. */
+.wf-looks[data-theme] {
+  --well: var(--surface2);
+  --ink: var(--text); --line: var(--border-strong); --hair: var(--border);
+  --bw: 1px; --r: 10px; --rs: 8px;
+  --primary: var(--accent); --primary-ink: var(--accent-fg); --sh-primary: 0 2px 8px rgba(0,0,0,0.18);
+  --secondary: var(--surface2); --secondary-ink: var(--text); --sh-secondary: none;
+  --sh-card: 0 1px 2px rgba(0,0,0,0.16), 0 10px 28px rgba(0,0,0,0.14);
+  --sh-sm: 0 1px 3px rgba(0,0,0,0.16); --sh-lift: 0 14px 36px rgba(0,0,0,0.24);
+  --to-read: var(--s-warn); --reading: var(--s-info); --read: var(--s-good); --chip-ink: var(--bg);
+  --hl0: var(--s-warn); --hl1: var(--s-info); --hl2: var(--s-danger); --hl3: var(--s-good);
+  --danger: var(--s-danger); --danger-text: var(--s-danger);
+  --nav-on: var(--accent); --nav-on-ink: var(--accent-fg);
+  --term: #16161E; --term-bar: #24242F; --term-ink: #E4E4EC; --term-muted: #8B8B99; --term-accent: var(--accent);
+  --font: var(--font-face-sans), 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: var(--font-face-mono), 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  --display: var(--font-face-sans), 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --disp-w: 800; --disp-track: -0.02em; --title-shadow: none;
+  --btn-font: var(--font-face-sans), 'Rubik', system-ui, sans-serif; --btn-w: 700; --btn-fs: 16px;
+  --tilt: 0deg; --press: translateY(1px);
+}

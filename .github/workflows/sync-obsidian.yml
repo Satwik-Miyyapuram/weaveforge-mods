@@ -1,0 +1,44 @@
+name: Sync Compatible Obsidian Plugins
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Number of top Obsidian plugins to scan"
+        required: false
+        default: "250"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Scan Obsidian community plugins for WeaveForge compatibility
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/sync-obsidian-plugins.mjs --limit "${{ inputs.limit || '250' }}"
+
+      - name: Rebuild static registry site
+        run: npm run build
+
+      - name: Commit updated obsidian-mods.json if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -n "$(git status --porcelain obsidian-mods.json)" ]; then
+            git add obsidian-mods.json
+            git commit -s -m "chore(obsidian): refresh compatible Obsidian plugins catalog"
+            git push
+          else
+            echo "No changes to obsidian-mods.json"
+          fi
