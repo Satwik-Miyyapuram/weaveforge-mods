@@ -8,6 +8,7 @@
  * CI builds), so every single theme (including CRT scanlines, swatches, fonts,
  * and shadows) matches the WeaveForge app 1-to-1 with zero duplicated palettes.
  */
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -581,7 +582,7 @@ const APP_JS = `(function () {
 })();
 `;
 
-function renderHtml(index) {
+function renderHtml(index, appJsHash) {
   const inline = JSON.stringify(index).replace(/</g, "\\u003c");
   return `<!doctype html>
 <html lang="en" class="wf-looks">
@@ -684,7 +685,7 @@ function renderHtml(index) {
   </footer>
 
   <script>window.__WF_MODS_INDEX__ = ${inline};</script>
-  <script defer src="./app.js"></script>
+  <script defer src="./app.js?v=${appJsHash}"></script>
 </body>
 </html>
 `;
@@ -711,8 +712,9 @@ export function buildSite(outDir = resolve("dist")) {
   const appThemesCss = loadAppThemesCss();
   const index = buildIndex(merged);
   mkdirSync(outDir, { recursive: true });
+  const appJsHash = createHash("sha256").update(APP_JS).digest("hex").slice(0, 8);
   writeFileSync(join(outDir, "index.json"), JSON.stringify(index, null, 2));
-  writeFileSync(join(outDir, "index.html"), renderHtml(index));
+  writeFileSync(join(outDir, "index.html"), renderHtml(index, appJsHash));
   writeFileSync(join(outDir, "styles.css"), appThemesCss + "\n\n" + SITE_CSS);
   writeFileSync(join(outDir, "app.js"), APP_JS);
   return index;
