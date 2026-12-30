@@ -75,7 +75,8 @@
 
   function openDetail(mod) {
     const dlg = document.getElementById("detail-dialog");
-    const installHref = "https://app.weaveforge.org/settings?tab=mods&install=" + encodeURIComponent(mod.repo);
+    const installHref = "weaveforge://install?repo=" + encodeURIComponent(mod.repo);
+    const webHref = "https://app.weaveforge.org/settings?tab=mods&install=" + encodeURIComponent(mod.repo);
     const repoHref = "https://github.com/" + mod.repo;
     const perms = mod.permissionDetails || [];
     dlg.innerHTML = [
@@ -94,6 +95,7 @@
       '  </div>',
       '  <div class="actions">',
       '    <a class="btn btn-primary" href="' + esc(installHref) + '">Install in WeaveForge</a>',
+      '    <a class="btn" href="' + esc(webHref) + '">Open in Web App</a>',
       '    <button class="btn" type="button" id="copy-detail-repo">Copy ' + esc(mod.repo) + '</button>',
       '    <a class="btn" href="' + esc(repoHref) + '" target="_blank" rel="noopener noreferrer">View on GitHub</a>',
       '  </div>',
@@ -136,7 +138,7 @@
     }
 
     grid.innerHTML = visible.map((m) => {
-      const installHref = "https://app.weaveforge.org/settings?tab=mods&install=" + encodeURIComponent(m.repo);
+      const installHref = "weaveforge://install?repo=" + encodeURIComponent(m.repo);
       const repoHref = "https://github.com/" + m.repo;
       const isObsidian = m.format === "obsidian";
       const kindLabel = isObsidian ? "obsidian plugin" : ((m.categories || ["mod"])[0] || "mod").toLowerCase();
